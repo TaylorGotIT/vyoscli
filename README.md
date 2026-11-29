@@ -239,6 +239,7 @@ set system login user admin authentication plaintext-password '***'
 ```
 
 `system name-server` 修改提交后会自动 reload dnsmasq，不需要手动重启服务。
+`system dns` 直接更新 `/etc/resolv.conf`，同样立即生效。
 
 ### 接口：MTU / TCP MSS / VIF / 桥
 

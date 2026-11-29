@@ -2487,6 +2487,9 @@ while True:
                 try:
                     self._uci("set", f"dhcp.@dnsmasq[0].localuse=1")
                     self._uci("commit", "dhcp")
+                    subprocess.run(["/etc/init.d/dnsmasq", "reload"],
+                                   capture_output=True, text=True,
+                                   timeout=10)
                 except Exception:
                     pass
         except Exception as e:  # noqa: BLE001
@@ -2498,22 +2501,28 @@ while True:
         new_dns = _as_list((new.get("system") or {}).get("dns"))
         if old_dns == new_dns:
             return []
-        notes = []
+        path = "/etc/resolv.conf"
         try:
-            head_dir = "/tmp/resolv.conf.d"
-            os.makedirs(head_dir, exist_ok=True)
-            head = os.path.join(head_dir, "resolv.conf.head")
-            with open(head, "w", encoding="utf-8") as f:
-                for srv in new_dns:
-                    f.write(f"nameserver {srv}\n")
-            # reload resolv generator
-            subprocess.run(["/etc/init.d/dnsmasq", "reload"],
-                           capture_output=True, text=True, timeout=10)
-            notes.append("system resolver -> "
-                         + (", ".join(map(str, new_dns)) or "(cleared)"))
-        except Exception as e:  # noqa: BLE001
-            notes.append(f"system dns apply failed: {e}")
-        return notes
+            if new_dns:
+                # OpenWrt points /etc/resolv.conf at /tmp/resolv.conf, which
+                # dnsmasq regenerates; replacing the symlink makes the router's
+                # own resolver use the configured servers immediately.
+                if os.path.islink(path):
+                    os.remove(path)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("search lan\n")
+                    for srv in new_dns:
+                        f.write(f"nameserver {srv}\n")
+                return ["system resolver -> " + ", ".join(map(str, new_dns))]
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            if os.path.exists("/tmp/resolv.conf"):
+                os.symlink("/tmp/resolv.conf", path)
+            return ["system resolver -> (cleared)"]
+        except OSError as e:
+            return [f"system dns apply failed: {e}"]
 
     # Common IANA timezone name -> POSIX TZ string (glibc/busybox TZ env).
     TZ_POSIX = {

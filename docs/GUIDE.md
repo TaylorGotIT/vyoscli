@@ -140,7 +140,7 @@ set system login user admin authentication plaintext-password 'StrongPass'
 说明：
 
 - `name-server` 写 dnsmasq 上游，提交后自动 reload，无需重启 dnsmasq；
-  `system dns` 写路由器自身 `/etc/resolv.conf`。
+  `system dns` 直接更新 `/etc/resolv.conf`，立即生效。
 - 用户创建/删除依赖 `shadow-useradd`/`shadow-chpasswd`；缺失时提交会给出提示。
 - `set system login user ... disable` 可禁用账户。
 
