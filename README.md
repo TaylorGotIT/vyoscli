@@ -238,6 +238,8 @@ set system ntp ntp.aliyun.com
 set system login user admin authentication plaintext-password '***'
 ```
 
+`system name-server` 修改提交后会自动 reload dnsmasq，不需要手动重启服务。
+
 ### 接口：MTU / TCP MSS / VIF / 桥
 
 ```bash

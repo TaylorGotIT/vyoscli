@@ -2473,6 +2473,13 @@ while True:
             for srv in new_dns:
                 self._uci("add_list", f"dhcp.@dnsmasq[0].server={srv}")
             self._uci("commit", "dhcp")
+            # uci commit alone does not regenerate /var/etc/dnsmasq.conf;
+            # reload so new upstream servers take effect without a restart.
+            try:
+                subprocess.run(["/etc/init.d/dnsmasq", "reload"],
+                               capture_output=True, text=True, timeout=10)
+            except Exception:  # noqa: BLE001
+                pass
             notes.append(f"dns servers -> {', '.join(map(str, new_dns))}")
             # domain-search
             new_search = _as_list((new.get("system") or {}).get("domain-search"))
