@@ -2972,6 +2972,13 @@ while True:
                     f.writelines(f"{k}={v}\n" for k, v in sysctls)
             except OSError:
                 pass
+            try:
+                os.makedirs("/etc/sysctl.d", exist_ok=True)
+                with open("/etc/sysctl.d/99-vyoscli-sysctl.conf", "w",
+                          encoding="utf-8") as f:
+                    f.writelines(f"{k}={v}\n" for k, v in sysctls)
+            except OSError:
+                pass
             notes.append(f"system: applied {len(sysctls)} sysctl value(s)")
         watchdog = new_sys.get("watchdog") or {}
         if watchdog:
@@ -4519,9 +4526,18 @@ while True:
             # sysctl
             subprocess.run(["sysctl", "-w", f"net.ipv4.tcp_congestion_control={cc}"],
                            capture_output=True, text=True, timeout=5)
+            lines = [f"net.ipv4.tcp_congestion_control={cc}"]
             if new_tcp.get("fq-codel", True):
                 subprocess.run(["sysctl", "-w", "net.core.default_qdisc=fq_codel"],
                                capture_output=True, text=True, timeout=5)
+                lines.append("net.core.default_qdisc=fq_codel")
+            try:
+                os.makedirs("/etc/sysctl.d", exist_ok=True)
+                with open("/etc/sysctl.d/99-vyoscli-tcp.conf", "w",
+                          encoding="utf-8") as f:
+                    f.write("\n".join(lines) + "\n")
+            except OSError:
+                pass
             notes.append(f"tcp cc = {cc}, qdisc = fq_codel")
         except Exception as e:
             notes.append(f"tcp accelerate failed: {e}")

@@ -22,6 +22,7 @@
 - `system name-server` 提交后自动 reload dnsmasq，上游 DNS 无需重启服务即可生效。
 - `system dns` 改为直接更新 `/etc/resolv.conf`，不再写 OpenWrt 忽略的
   `resolv.conf.head`；`domain-search` 变更也会再次 reload。
+- `tcp-accelerate` 和 `system sysctl` 同步写入 `/etc/sysctl.d`，重启后保留。
 
 ## 0.2.2 (2026-11-18)
 
